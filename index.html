@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Vault</title>
+<style>
+:root{
+  --ink:#0e1417;
+  --panel:#151d21;
+  --panel-2:#1c262b;
+  --line:#26343a;
+  --line-hi:#35474f;
+  --fg:#dfe7ea;
+  --fg-dim:#8fa3ac;
+  --fg-mute:#5f757f;
+  --signal:#4fd1a5;
+  --signal-dim:#2a7d63;
+  --warn:#e8825a;
+  --danger:#e05c5c;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--ink);color:var(--fg);
+  font-family:var(--sans);font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:720px;margin:0 auto;padding:24px 18px 64px}
+header{display:flex;align-items:baseline;gap:12px;padding:8px 0 24px;border-bottom:1px solid var(--line)}
+h1{font-size:17px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;margin:0}
+.state{font-family:var(--mono);font-size:12px;color:var(--fg-mute);margin-left:auto}
+.state.open{color:var(--signal)}
+
+/* lock screen */
+#lock{padding:72px 0;text-align:center}
+.dots{font-family:var(--mono);font-size:26px;letter-spacing:.5em;color:var(--line-hi);margin-bottom:28px}
+#lock p{color:var(--fg-dim);font-size:14px;margin:0 0 24px}
+.field{display:block;width:100%;padding:11px 13px;background:var(--panel);
+  border:1px solid var(--line);border-radius:7px;color:var(--fg);
+  font-family:var(--mono);font-size:14px;margin-bottom:10px}
+.field:focus{outline:none;border-color:var(--signal-dim)}
+#lock .field{max-width:340px;margin-left:auto;margin-right:auto;text-align:center}
+button{font-family:var(--sans);font-size:14px;padding:10px 18px;border-radius:7px;
+  border:1px solid var(--line-hi);background:var(--panel-2);color:var(--fg);cursor:pointer}
+button:hover{border-color:var(--signal-dim)}
+button:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.primary{background:var(--signal-dim);border-color:var(--signal-dim);color:#06120e;font-weight:600}
+.primary:hover{background:var(--signal)}
+.err{color:var(--danger);font-size:13px;min-height:20px;margin-top:12px}
+
+/* vault */
+#vault{display:none}
+.bar{display:flex;gap:8px;padding:18px 0;flex-wrap:wrap}
+.bar input{flex:1;min-width:180px;margin:0}
+.ghost{background:transparent}
+ul{list-style:none;padding:0;margin:0}
+li{background:var(--panel);border:1px solid var(--line);border-radius:9px;
+  padding:13px 15px;margin-bottom:8px}
+.row{display:flex;align-items:center;gap:10px}
+.name{font-weight:600;font-size:15px}
+.user{font-family:var(--mono);font-size:12.5px;color:var(--fg-dim);margin-top:2px;word-break:break-all}
+.acts{margin-left:auto;display:flex;gap:6px;flex-shrink:0}
+.acts button{padding:6px 11px;font-size:12.5px}
+.secret{font-family:var(--mono);font-size:13px;color:var(--signal);
+  margin-top:10px;padding:9px 11px;background:var(--ink);
+  border:1px solid var(--line);border-radius:6px;word-break:break-all;display:none}
+.secret.show{display:block}
+.empty{color:var(--fg-mute);text-align:center;padding:48px 0;font-size:14px}
+
+/* form */
+#form{display:none;background:var(--panel);border:1px solid var(--line-hi);
+  border-radius:10px;padding:18px;margin-bottom:18px}
+#form.show{display:block}
+label{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--fg-mute);margin:0 0 5px}
+.gen{display:flex;gap:8px}
+.gen .field{flex:1}
+.formacts{display:flex;gap:8px;margin-top:6px}
+.toast{position:sticky;bottom:14px;margin-top:14px;padding:10px 14px;
+  background:var(--panel-2);border:1px solid var(--signal-dim);border-radius:7px;
+  font-size:13px;color:var(--signal);display:none}
+.toast.show{display:block}
+footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);
+  font-size:12.5px;color:var(--fg-mute);display:flex;gap:14px;flex-wrap:wrap}
+footer button{padding:6px 12px;font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Vault</h1>
+  <span class="state" id="state">locked</span>
+</header>
+
+<section id="lock">
+  <div class="dots">••••••••</div>
+  <p id="lockmsg">Enter your access token and master password.</p>
+  <input class="field" type="password" id="token" placeholder="access token" autocomplete="off">
+  <input class="field" type="password" id="master" placeholder="master password" autocomplete="off">
+  <div><button class="primary" id="unlock">Unlock</button></div>
+  <div class="err" id="lockerr"></div>
+</section>
+
+<section id="vault">
+  <div class="bar">
+    <input class="field" id="search" placeholder="Search" autocomplete="off">
+    <button id="addbtn">Add</button>
+  </div>
+
+  <div id="form">
+    <label for="f-name">Name</label>
+    <input class="field" id="f-name" placeholder="GitHub">
+    <label for="f-user">Username or email</label>
+    <input class="field" id="f-user" placeholder="you@example.com">
+    <label for="f-pass">Password</label>
+    <div class="gen">
+      <input class="field" id="f-pass" type="text">
+      <button id="genbtn" class="ghost">Generate</button>
+    </div>
+    <label for="f-url">URL</label>
+    <input class="field" id="f-url" placeholder="https://github.com">
+    <label for="f-note">Notes</label>
+    <input class="field" id="f-note" placeholder="Recovery codes saved offline">
+    <div class="err" id="formerr"></div>
+    <div class="formacts">
+      <button class="primary" id="savebtn">Save</button>
+      <button id="cancelbtn" class="ghost">Cancel</button>
+    </div>
+  </div>
+
+  <ul id="list"></ul>
+  <div class="empty" id="empty">No entries yet.</div>
+
+  <div class="toast" id="toast"></div>
+
+  <footer>
+    <button id="exportbtn">Export backup</button>
+    <button id="lockbtn">Lock now</button>
+    <span id="count"></span>
+  </footer>
+</section>
+
+</div>
+<script src="app.js"></script>
+</body>
+</html>

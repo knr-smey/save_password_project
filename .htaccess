@@ -1,0 +1,13 @@
+# Block direct access to any database file
+<FilesMatch "\.(sqlite|sqlite3|db|db-wal|db-shm)$">
+  Require all denied
+</FilesMatch>
+
+# Force HTTPS - the access token is sent as a header on every request
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# No indexing, no directory listing
+Options -Indexes
+Header set X-Robots-Tag "noindex, nofollow"
